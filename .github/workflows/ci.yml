@@ -39,9 +39,17 @@ jobs:
           context: ./flask
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
-      - name: déclencher le deployement render
+      - name: Diagnostiquer le hook Render
         env:
           DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }}
         run: |
-          test -n "$DEPLOY_HOOK"
-          curl -fsS -X post "$DEPLOY_HOOK"
+          echo "longueur : ${#DEPLOY_HOOK}"
+          case "$DEPLOY_HOOK" in
+            https://api.render.com/deploy/srv-*) echo "début : OK" ;;
+            *) echo "début : inattendu" ;;
+          esac
+          echo "caractères blancs : $(printf '%s' "$DEPLOY_HOOK" | tr -d '[:graph:]' | wc -c)"
+          echo "guillemets : $(printf '%s' "$DEPLOY_HOOK" | tr -cd "\"'" | wc -c)"
+          echo "signes & : $(printf '%s' "$DEPLOY_HOOK" | tr -cd '&' | wc -c)"
+          curl -sS -X POST -o /tmp/render.json -w 'HTTP %{http_code}\n' "$DEPLOY_HOOK" || true
+          cat /tmp/render.json
