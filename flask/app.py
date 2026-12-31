@@ -4,7 +4,7 @@ app = Flask(__name__)
 
 @app.get("/")
 def home():
-    return "Bonjour depuis un conteneur !"
+    return "Bonjour depuis un conteneur v2 !"
 
 
 

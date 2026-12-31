@@ -20,20 +20,28 @@ jobs:
       - run: pytest -q
   docker:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - name: connexion à GHCR
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: contruire et publier docker
+        uses: docker/build-push-action@v6
         with:
           context: ./flask
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
+      - name: déclencher le deployement render
+        env:
+          DEPLOY_HOOK: ${{ secrets.DEPLOY_HOOK }}
+        run:
+          test -n "$DEPLOY_HOOK"
+          curl -fsS -X post "$DEPLOY_HOOK"
