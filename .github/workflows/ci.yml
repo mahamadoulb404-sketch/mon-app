@@ -45,3 +45,19 @@ jobs:
         run: |
           test -n "$DEPLOY_HOOK"
           curl -fsS -X POST "$DEPLOY_HOOK"
+  verify:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: verifier /health
+        env:
+          APP_URL: ${{ vars.APP_URL}}
+        run: |
+          test -n "$APP_URL"
+          for i in $(curl -s -o /dev/null --max-time 30 -w "%{http_code}" "APP_URL/health" || true)
+            echo "tentative $i : HTTP $code"
+            [ "$code" = "200"] && exit 0
+            sleep 30
+          done
+          echo "le service ne repond pas correctement après le déploiement."
+          exit 1
